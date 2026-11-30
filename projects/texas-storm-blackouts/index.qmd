@@ -6,7 +6,7 @@ author:
     url: https://ethan-mathews24.github.io/
     affiliation: MEDS @ The Bren School
     affiliation-url: https://bren.ucsb.edu/masters-programs/master-environmental-data-science
-date: 2026-12-02
+date: today
 categories: [MEDS, R, Geospatial Analysis, Remote Sensing]
 image: media/texasfreeze.png
 code-fold: true
