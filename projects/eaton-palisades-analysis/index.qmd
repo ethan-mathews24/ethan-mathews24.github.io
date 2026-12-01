@@ -1,0 +1,293 @@
+---
+title: "Eaton and Palisades Fire"
+description: "Analyzing the 2025 Eaton and Palisades Fire Scars in Los Angeles County, California."
+author:
+  - name: Ethan Mathews
+    url: https://ethan-mathews24.github.io/
+    affiliation: MEDS @ The Bren School
+    affiliation-url: https://bren.ucsb.edu/masters-programs/master-environmental-data-science
+date: today
+categories: [MEDS, Python, Geospatial Analysis, Remote Sensing]
+image: media/LAfire.png
+code-fold: true
+toc: true
+citation:
+    url: https://ethan-mathews24.github.io/projects/eaton-palisades-analysis/
+execute:
+  freeze: true
+  eval: true
+  warning: false
+  message: false
+code-links:
+  - text: GitHub Repository
+    icon: github
+    href: https://github.com/ethan-mathews24/eds220-hwk4
+bibliography: references.bib
+---
+
+![Embers blow down a street as the Palisades Fire ravages. Source: [Fire Rescue 1](https://www.firerescue1.com/wildfire-and-wildland-urban-interface/by-the-numbers-1-year-after-the-palisades-and-eaton-fires-devastated-calif)](media/LAfire.png){width=75% fig-align="center"}
+
+
+This project contains two analyses of the 2025 Eaton and Palisades Fire in Los Angeles County, California
+
+  - **Part 1:** - **Part 1:** Visualizing the burn scars using Landsat 8 true and false color imagery and official fire perimeters.
+
+  - **Part 2:** 
+
+Additional information can be found at the [GitHub repository](https://github.com/ethan-mathews24/eds220-hwk4) for this project.
+
+
+
+# Part 1: Visualizing the Eaton and Palisades Burn Scars Using Landsat 8 Imagery
+
+## About
+
+In January 2025, the Palisades and Eaton Fires burned more than 38,000 acres and destroyed over 16,000 structures across Southern California communities [@caloes2026]. Driven by hurricane-level offshore winds of 80 to 100 mph, the fires grew into fast-moving firestorms that tore through Pacific Palisades, Malibu, Altadena, and the foothills above Pasadena, making them among the most destructive wildfires in California's history.
+
+Understanding the full extent of fire damage is critical for recovery planning, ecological monitoring, and assessing future risk, but burn scars can be difficult to distinguish in standard imagery. Satellite remote sensing offers a way to see what the human eye can't. In this analysis, I use Landsat 8 surface reflectance data collected on February 23, 2025, about six weeks after the fires, to compare true color and false color views of the affected areas. By combining shortwave infrared, near-infrared, and red bands, the false color imagery highlights burned land in sharp contrast to healthy vegetation, and overlaying the official fire perimeters shows how closely the burn scars match the mapped boundaries.
+
+
+
+## Highlights of analysis 
+
+- Restoring missing CRS information in a NetCDF dataset using `rioxarray`
+- Handling outliers and missing values that prevent raster plotting
+- Creating true and false color composites from Landsat 8 bands
+- Reprojecting vector data to overlay fire perimeters on satellite imagery
+
+
+
+## About the Data
+
+This analysis uses two datasets:
+
+**Fire perimeters:** Shapefiles of the Eaton and Palisades Fire perimeters, sourced from [CAL FIRE's Historical Fire Perimeter Dataset](https://egis-lacounty.hub.arcgis.com/datasets/lacounty::palisades-and-eaton-dissolved-fire-perimeters-2025) and hosted on the Los Angeles County Enterprise GIS hub [@lacounty2025].
+
+**Landsat 8 imagery:** A simplified collection of [Landsat 8 Collection 2 Level-2](https://planetarycomputer.microsoft.com/dataset/landsat-c2-l2) surface reflectance bands (red, green, blue, near-infrared, and shortwave infrared) collected on February 23, 2025. The data was retrieved from the Microsoft Planetary Computer [@microsoft_landsat], clipped to the area around the fire perimeters, and provided through the EDS 220 course [@galaz2025]. It is intended for visualization and educational purposes only.
+
+Neither dataset is included in the GitHub repository.
+
+
+
+## Data Analysis
+
+### Load Libraries
+
+Before we begin our analysis, we’ll start by loading all the necessary libraries for this project.
+
+```{python}
+#| message: false
+#| warning: false
+#| results: hide
+
+# Import packages
+import os
+import pandas as pd
+import numpy as np
+import geopandas as gpd
+import matplotlib.pyplot as plt
+import xarray as xr
+import rioxarray
+```
+
+### Import data
+
+```{python}
+# Eaton fire perimeter
+eaton = gpd.read_file(os.path.join('data', 'Eaton_Perimeter_20250121', 'Eaton_Perimeter_20250121.shp'))
+
+# Palisades fire perimeter
+palisades = gpd.read_file(os.path.join('data', 'Palisades_Perimieter_20250121', 'Palisades_Perimieter_20250121.shp'))
+
+# Landsat 8 imagery
+landsat = xr.open_dataset(os.path.join('data', 'landsat8-2025-02-23-palisades-eaton.nc'))
+
+# Change display settings to see all column names
+pd.set_option("display.max.columns", None)
+```
+
+
+### Exploration
+
+A quick look at the coordinate reference systems shows the first problem to solve:
+
+```{python}
+print(f"Eaton CRS: {eaton.crs}")
+print(f"Palisades CRS: {palisades.crs}")
+print(f"Landsat CRS: {landsat.rio.crs}")
+```
+
+Each fire perimeter dataset contains a single polygon, and both use NAD83 (EPSG:4269), a geographic CRS with coordinates in degrees. The Landsat dataset has two spatial dimensions, `y` (1418) and `x` (2742), at 30 m resolution, plus a single time coordinate for the February 23, 2025 image. Its variables are the red, green, blue, near-infrared (`nir08`), and shortwave infrared (`swir22`) bands.
+
+Notice that `rioxarray` returns `None` for the Landsat CRS. The CRS information (WGS 84 / UTM zone 11N, EPSG:32611) exists in the file, but only inside the `spatial_ref` variable, so `rioxarray` doesn't recognize the dataset as geospatial yet.
+
+
+### Data Wrangling and Cleaning
+
+#### Restoring the CRS
+
+To make the Landsat data usable for mapping, I extracted the CRS stored in `spatial_ref` and wrote it back to the dataset with `rio.write_crs()`.
+
+```{python}
+landsat = landsat.rio.write_crs(landsat.spatial_ref.crs_wkt)
+```
+
+#### Handling missing values
+
+Plotting the bands produced a warning caused by missing values, so I checked how many NaNs each band contains:
+
+```{python}
+for band in ['red', 'green', 'blue', 'nir08', 'swir22']:
+    print(f"{band}: {int(np.isnan(landsat[band]).sum())} NaN values")
+```
+
+I then replaced the NaN values with 0 so the bands plot cleanly:
+
+```{python}
+landsat = landsat.fillna(0)
+```
+
+
+
+## True color image 
+
+Plotting the red, green, and blue bands directly produces an all-white image, because a few extremely bright pixels (such as clouds) stretch the color scale. Setting `robust=True` scales the colors using the 2nd and 98th percentiles, ignoring those outliers.
+
+```{python}
+
+# Initialize empty figure
+fig, ax = plt.subplots(figsize=(10,5))
+
+# Select red, green, blue bands to convert to a DataArray and plot as an RGB image
+landsat[['red', 'green', 'blue']].to_dataarray().plot.imshow(ax=ax, robust=True)
+
+# Customizing title
+plt.title('Palisade and Eaton Fire Scars in True Color Imagery (Landsat 8, February 23, 2025)')
+
+# Customizing y-axis
+plt.ylabel('y coordinate of projection (meter)')
+
+# Customizing x-axis
+plt.xlabel('x coordinate of projection (meter)')
+
+# Display plot
+plt.show()
+```
+
+In true color, the burn scars are hard to distinguish from the surrounding urban areas and dry vegetation.
+
+
+
+## False color image
+
+Assigning shortwave infrared, near-infrared, and red to the red, green, and blue channels makes the burned areas stand out:
+
+```{python}
+#| message: false
+#| warning: false
+
+# Plot false color image
+
+# Intialize empty figure
+fig, ax = plt.subplots(figsize=(10,5))
+
+# Select swir22, nir08, red bands to convert to a DataArray and plot as an RGB image
+landsat[['swir22', 'nir08', 'red']].to_dataarray().plot.imshow(ax=ax, robust=True)
+
+# Customize title
+plt.title('Palisade and Eaton Fire Scars in False Color Imagery (Landsat 8, February 23, 2025)')
+
+# Customize y-axis
+plt.ylabel('y coordinate of projection (meter)')
+
+# Customize x-axis
+plt.xlabel('x coordinate of projection (meter)')
+
+# Display plot
+plt.show()
+```
+
+In false color, the burn scars are much easier to distinguish from the surrounding urban areas and dry vegetation.
+
+
+#### Preparing the fire perimeters
+
+To overlay the perimeters on the imagery, I reprojected them to match the Landsat CRS. I also combined both fires into one GeoDataFrame and found each fire's maximum coordinates, which I used to place labels on the map.
+
+```{python}
+#| message: false
+#| warning: false
+#| results: hide 
+
+# Reproject perimeters to match Landsat
+eaton = eaton.to_crs(landsat.rio.crs)
+
+palisades = palisades.to_crs(landsat.rio.crs)
+
+# Combine fires and find label positions
+fires = pd.concat([eaton, palisades], ignore_index=True)
+
+eaton_max = eaton.geometry.get_coordinates().max()
+
+palisades_max = palisades.geometry.get_coordinates().max()
+
+max_x = [eaton_max.iloc[0], palisades_max.iloc[0]]
+
+max_y = [eaton_max.iloc[1], palisades_max.iloc[1]]
+```
+
+
+## Final Visualization
+
+```{python}
+#| message: false
+#| warning: false
+#| fig-cap: "False color Landsat 8 image (SWIR/NIR/Red) from February 23, 2025, with the Eaton (red) and Palisades (orange) fire perimeters."
+
+
+# Initialize empty figure
+fig, ax = plt.subplots(figsize=(10,5))
+
+# Select swir22, nir08, red bands to convert to a DataArray and plot as an RGB image
+landsat[['swir22', 'nir08', 'red']].to_dataarray().plot.imshow(ax=ax, robust=True)
+
+# Plot Eaton Fire boundary
+eaton.boundary.plot(ax=ax, color='red', label='Eaton Fire', linewidth=0.75)
+
+# Plot Eaton Fire boundary
+palisades.boundary.plot(ax=ax, color='orange', label='Palisades Fire', linewidth=0.75)
+
+# Customize title
+plt.title('Eaton and Palisades Fire Scars in False Color (Landsat 8, February 23, 2025)')
+
+# Customize y-axis
+plt.ylabel('y coordinate of projection (meter)')
+
+# Customize x-axis
+plt.xlabel('x coordinate of projection (meter)')
+
+# Show legend
+plt.legend()
+
+# Add fire names as text annotations
+for x, y, name in zip(max_x, max_y, fires['FIRE_NAME']):
+    ax.text(x, y - 6000, name, fontsize=10, color = 'white', fontweight = 'bold', ha='left')
+
+# Display plot
+plt.show()
+```
+
+In this false color composite, healthy vegetation strongly reflects near-infrared light and appears bright green, while burned areas reflect more shortwave infrared and appear reddish-brown. The burn scars stand out sharply against unaffected land and align closely with the official fire perimeters. This shows how false color imagery can quickly reveal the extent of fire damage, which is difficult to see in true color.
+
+
+
+# Part 2: 
+
+
+
+
+
+## References
+
+::: {#refs}
+:::
