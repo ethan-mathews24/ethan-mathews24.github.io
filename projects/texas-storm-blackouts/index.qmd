@@ -39,7 +39,9 @@ Understanding where outages occurred and which homes were affected can help util
 ## Background 
 
 ### The Crisis 
-Winter Storm Uri was not the first time Texas faced a winter energy crisis. After a 2011 cold snap caused widespread outages, the state did not adequately winterize its electricity and natural gas infrastructure. In 2021, the consequences of that inaction became clear. The two systems depend on each other: as freezing temperatures disrupted gas production, which fell by nearly half at its lowest point, pipeline pressure dropped and gas-fired power plants struggled to run [@ERS]. At the same time, losing those plants reduced the electricity available to keep gas facilities operating, creating a feedback loop. Nuclear, coal, and wind generation also experienced disruptions, though on a smaller scale. In total, about 30 GW of generation went offline while demand climbed to record levels. Facing a potential collapse of the entire grid, the Electric Reliability Council of Texas (ERCOT), the nonprofit that manages most of the state's power grid, ordered utilities to cut power to millions of customers [@ERS].
+Winter Storm Uri was not the first time Texas faced a winter energy crisis. After a 2011 cold snap caused widespread outages, the state did not adequately winterize its electricity and natural gas infrastructure. In 2021, the consequences of that inaction became clear. The two systems depend on each other. As freezing temperatures disrupted gas production, which fell by nearly half at its lowest point, pipeline pressure dropped and gas-fired power plants struggled to run [@ERS]. At the same time, losing those plants reduced the electricity available to keep gas facilities operating, creating a feedback loop. Nuclear, coal, and wind generation also experienced disruptions, though on a smaller scale. In total, about 30 GW of generation went offline while demand climbed to record levels. Facing a potential collapse of the entire grid, the Electric Reliability Council of Texas (ERCOT) ordered utilities to cut power to millions of customers [@ERS].
+
+ERCOT manages the flow of electricity to more than 27 million Texas customers and serves approximately 90% of the state's electric load [@ERCOT]. Unlike most of the country, this grid is largely isolated from neighboring states and can import only limited power from them. That isolation left Texas especially vulnerable during Uri. When the in-state generation failed during the storm, there was little outside supply to make up the difference. It also makes this event well suited for analysis. Because the blackouts stemmed from failures within the Texas grid itself, the storm and its effects can be studied as a contained system, without accounting for power flowing in from other regions.
 
 
 ![Forecast map of Winter Storm Uri, February 2021. Source: [The Weather Channel](https://weather.com/safety/winter/news/2021-02-14-winter-storm-uri-south-midwest-northeast-snow-ice)](media/txweather.png){width=75% fig-align="center"}
@@ -537,16 +539,16 @@ tm_basemap("OpenStreetMap") +
   tm_shape(socio_houston) +
   tm_polygons(
     fill = "median_income",
-    fill.scale = tm_scale_continuous(values = "viridis"),
-    fill.legend = tm_legend(title = "Median Household\nIncome (USD)"),
-    col = "white",
+    fill.scale = tm_scale_continuous(values = "-viridis"),
+    fill.legend = tm_legend(title = "Median Household\nIncome (USD)", reverse = TRUE),
+    col = "black",
     lwd = 0.1
   ) +
 
   tm_shape(impacted_homes) +
-  tm_dots(fill = "white", size = 0.005, fill_alpha = 0.35) +
+  tm_dots(fill = "firebrick1", size = 0.005, fill_alpha = 0.35) +
 
-  tm_add_legend(type = "symbols", labels = "Home that lost power", fill = "white") +
+  tm_add_legend(type = "symbols", labels = "Home that lost power", fill = "firebrick1") +
 
   tm_title("Median Household Income and Homes That Lost Power") +
 
