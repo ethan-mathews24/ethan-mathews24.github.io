@@ -127,12 +127,15 @@ The `.head()` method returns a 5-row glimpse the a dataframe. In the case of the
 
 ```{python}
 eaton.head()
+```
+
+```{python}
 palisades.head()
 ```
 
 ### Landsat data
 
-Viewing the landsat data with `.head()` provides important information on its dimensions, coordinates, and data variables.
+Viewing the Landsat data with `.head()` provides important information on its dimensions, coordinates, and data variables.
 
 ```{python}
 landsat.head()
@@ -302,7 +305,7 @@ In this analysis, I use the Environmental Justice Index (EJI) to identify the ce
 
 ## About the Data
 
-This analysis uses one additional along with the Eaton and Palisades fire perimeter:
+This analysis uses one additional dataset along with the Eaton and Palisades fire perimeter:
 
 **Environmental Justice Index (EJI) Data** The data was retrieved from the EJI tool produced by the Centers for Disease Control and Prevention and the [@eji_data]. The analysis uses 2024 data that is filtered to California. It measures the cumulative impacts of environmental burden on human health and health equity, and this analysis specifically focuses on the social vulnerability variables.
 
@@ -317,9 +320,6 @@ This dataset is not included in the GitHub repository and can be accessed [here]
 ```{python}
 # Import EJ census tract data
 ej = gpd.read_file(os.path.join('data', 'EJI_2024_United_States', 'EJI_2024_United_States.gdb'))
-
-# Import data dictionary
-ej_metadata = pd.read_csv('data/EJI_2024_United_States/EJI_DATADICTIONARY_2024.csv', skiprows=1, encoding='cp1252')
 ```
 
 
@@ -498,6 +498,9 @@ fig.suptitle('Eaton and Palisades Fire Clipped Census Tracts', fontsize = 20)
 plt.show()
 ```
 
+This map shows a key limitation of working with census tract data. In this particular analysis, tract boundaries do not match fire perimeters, which would be nearly impossible. However, this does not mean an analysis should not be conducted.
+
+In the Palisades fire, most intersecting tracts fall largely within the burned area. In the Eaton fire, however, a large tract to the north extends well beyond the fire scar, much of it covering unburned land. Any tract-level variable therefore describes the entire tract population, not only the residents who lived within the fire perimeter. This raises a considerable limitation with any type of analysis that is looking at socio-econimic variables, such as income or race and ethnicity. 
 
 ## Final Visualization
 
@@ -563,6 +566,9 @@ cbar.set_label("Percentile Rank (%)", fontsize=12)
 
 plt.show()
 ```
+
+As noted above, these values reflect each tract as a whole. This map shows the demographic makeup of tracts that intersected each fire, not of the burned areas themselves, and should be interpreted at the tract level.
+
 
 ### Conclusion
 
