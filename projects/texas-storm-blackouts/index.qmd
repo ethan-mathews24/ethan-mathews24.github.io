@@ -52,7 +52,6 @@ The storm affected millions of people across Texas, but its impacts were not eve
 
 
 ## Data and Methods 
-
 ### Data Sources
 This analysis utilizes four datasets from three different sources: 
 
