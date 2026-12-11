@@ -174,13 +174,13 @@ Plotting the red, green, and blue bands directly produces an all-white image, be
 ```{python}
 
 # Initialize empty figure
-fig, ax = plt.subplots(figsize=(10,6))
+fig, ax = plt.subplots(figsize=(8,5))
 
 # Select red, green, blue bands to convert to a DataArray and plot as an RGB image
 landsat[['red', 'green', 'blue']].to_dataarray().plot.imshow(ax=ax, robust=True)
 
 # Customizing title
-plt.title('Palisade and Eaton Fire Scars in True Color Imagery (Landsat 8, February 23, 2025)')
+plt.title('Palisade and Eaton Fire Scars in True Color Imagery (Landsat 8, February 23, 2025)', size=10)
 
 # Customizing y-axis
 plt.ylabel('y coordinate of projection (meter)')
@@ -202,13 +202,13 @@ Assigning shortwave infrared, near-infrared, and red to the red, green, and blue
 ```{python}
 
 # Intialize empty figure
-fig, ax = plt.subplots(figsize=(10,6))
+fig, ax = plt.subplots(figsize=(8,5))
 
 # Select swir22, nir08, red bands to convert to a DataArray and plot as an RGB image
 landsat[['swir22', 'nir08', 'red']].to_dataarray().plot.imshow(ax=ax, robust=True)
 
 # Customize title
-plt.title('Palisade and Eaton Fire Scars in False Color Imagery (Landsat 8, February 23, 2025)')
+plt.title('Palisade and Eaton Fire Scars in False Color Imagery (Landsat 8, February 23, 2025)', size=10)
 
 # Customize y-axis
 plt.ylabel('y coordinate of projection (meter)')
@@ -249,7 +249,7 @@ max_y = [eaton_max.iloc[1], palisades_max.iloc[1]]
 #| fig-cap: "False color Landsat 8 image (SWIR/NIR/Red) from February 23, 2025, with the Eaton (red) and Palisades (orange) fire perimeters."
 
 # Initialize empty figure
-fig, ax = plt.subplots(figsize=(10,6))
+fig, ax = plt.subplots(figsize=(8,5))
 
 # Select swir22, nir08, red bands to convert to a DataArray and plot as an RGB image
 landsat[['swir22', 'nir08', 'red']].to_dataarray().plot.imshow(ax=ax, robust=True)
@@ -261,7 +261,7 @@ eaton.boundary.plot(ax=ax, color='red', label='Eaton Fire', linewidth=0.75)
 palisades.boundary.plot(ax=ax, color='orange', label='Palisades Fire', linewidth=0.75)
 
 # Customize title
-plt.title('Eaton and Palisades Fire Scars in False Color (Landsat 8, February 23, 2025)')
+plt.title('Eaton and Palisades Fire Scars in False Color (Landsat 8, February 23, 2025)', size=10)
 
 # Customize y-axis
 plt.ylabel('y coordinate of projection (meter)')
@@ -365,7 +365,7 @@ ej_palisades = gpd.sjoin(ej_ca, palisades)
 ```{python}
 
 # Initialize empty figure
-fig, (ax1, ax2) = plt.subplots(1, 2, figsize = (10, 6))
+fig, (ax1, ax2) = plt.subplots(1, 2, figsize = (8, 5))
 
 # Add eaton census tracts and fire perimeter
 ej_eaton.plot(
@@ -420,9 +420,9 @@ ax2.legend(handles = legend_palisades, bbox_to_anchor=(0.6, 1.12))
 
 
 # Add titles 
-fig.text(0.3, 0.82, 'Eaton', fontsize=16, ha='center')
-fig.text(0.7, 0.82, 'Palisades', fontsize=16, ha='center')
-fig.suptitle('Eaton and Palisades Fire with Census Tracts Overlaid', fontsize = 20)
+fig.text(0.3, 0.82, 'Eaton', fontsize=12, ha='center')
+fig.text(0.7, 0.82, 'Palisades', fontsize=12, ha='center')
+fig.suptitle('Eaton and Palisades Fire with Census Tracts Overlaid', fontsize = 16)
 
 
 plt.show()
@@ -440,7 +440,7 @@ ej_palisades_clip = gpd.clip(ej_palisades, palisades)
 ```{python}
 
 # Initialize empty figure
-fig, (ax1, ax2) = plt.subplots(1, 2, figsize = (10, 6))
+fig, (ax1, ax2) = plt.subplots(1, 2, figsize = (8, 5))
 
 # Add eaton census tracts and fire perimeter
 ej_eaton_clip.plot(
@@ -494,9 +494,9 @@ ax2.legend(handles = legend_palisades, bbox_to_anchor=(0.6, 1.15))
 
 
 # Add titles 
-fig.text(0.3, 0.82, 'Eaton', fontsize=16, ha='center')
-fig.text(0.7, 0.82, 'Palisades', fontsize=16, ha='center')
-fig.suptitle('Eaton and Palisades Fire Clipped Census Tracts', fontsize = 20)
+fig.text(0.3, 0.82, 'Eaton', fontsize=12, ha='center')
+fig.text(0.7, 0.82, 'Palisades', fontsize=12, ha='center')
+fig.suptitle('Eaton and Palisades Fire Clipped Census Tracts', fontsize = 16)
 
 
 plt.show()
@@ -530,7 +530,7 @@ vmax = 100
 
 
 # Initialize empty figure
-fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10, 6))
+fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(8, 5))
 
 # Plot Eaton census tracts
 eaton_tracts.plot(
@@ -559,7 +559,7 @@ ax2.set_title('Palisades Fire', fontsize=12)
 ax2.axis('off')
 
 # Add figure title
-fig.suptitle('Minority Population Ranked by Percentile - Fire Areas Comparison', fontsize=16, y=0.8)
+fig.suptitle('Minority Population Ranked by Percentile - Fire Areas Comparison', fontsize=10, y=0.8)
 
 # Add basemaps using contextily
 ctx.add_basemap(ax1, crs = palisades.crs, source=ctx.providers.Esri.WorldStreetMap, attribution=False)
@@ -574,7 +574,7 @@ cmap = plt.get_cmap("inferno_r")
 sm = plt.cm.ScalarMappable(norm=plt.Normalize(vmin=vmin, vmax=vmax), cmap=cmap)
 cbar_ax = fig.add_axes([0.25, 0.08, 0.5, 0.02])
 cbar = fig.colorbar(sm, cax=cbar_ax, orientation='horizontal')
-cbar.set_label("Percentile Rank (%)", fontsize=12)
+cbar.set_label("Percentile Rank (%)", fontsize=10)
 
 plt.show()
 ```
