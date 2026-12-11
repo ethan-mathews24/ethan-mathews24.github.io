@@ -6,7 +6,7 @@ author:
     url: https://ethan-mathews24.github.io/
     affiliation: MEDS @ The Bren School
     affiliation-url: https://bren.ucsb.edu/masters-programs/master-environmental-data-science
-date: today
+date: 2026-12-11
 categories: [MEDS, Python, Geospatial Analysis, Remote Sensing]
 image: media/LAfire.png
 code-fold: true
@@ -34,7 +34,7 @@ This project contains two analyses of the 2025 Eaton and Palisades Fire in Los A
 
   - **Part 2:** Analyzing and Visualizing the social dimensions of Eaton and Palisades fires. 
 
-Additional information can be found at the [GitHub repository](https://github.com/ethan-mathews24/eds220-hwk4) for this project.
+Additional information can be found at the [GitHub repository](https://github.com/ethan-mathews24/palisades-eaton-fire-analysis) for this project.
 
 
 # Part 1: Visualizing the Eaton and Palisades Burn Scars Using Landsat 8 Imagery
@@ -81,6 +81,7 @@ Before we begin our analysis, we’ll start by loading all the necessary librari
 # Import packages
 import os
 
+import contextily as ctx
 import geopandas as gpd
 import matplotlib.pyplot as plt
 import numpy as np
@@ -173,7 +174,7 @@ Plotting the red, green, and blue bands directly produces an all-white image, be
 ```{python}
 
 # Initialize empty figure
-fig, ax = plt.subplots(figsize=(10,5))
+fig, ax = plt.subplots(figsize=(10,6))
 
 # Select red, green, blue bands to convert to a DataArray and plot as an RGB image
 landsat[['red', 'green', 'blue']].to_dataarray().plot.imshow(ax=ax, robust=True)
@@ -196,12 +197,12 @@ In true color, the burn scars are hard to distinguish from the surrounding urban
 
 ### False color image
 
-Assigning shortwave infrared, near-infrared, and red to the red, green, and blue channels makes the burned areas stand out:
+Assigning shortwave infrared, near-infrared, and red to the red, green, and blue channels makes the burned areas stand out. False color imagery is useful for observing wildfire burn scars because it assigns non-visible infrared wavelengths to visible display colors, creating strong visual contrast between burned and healthy vegetation that true color imagery cannot capture. Healthy vegetation strongly reflects near-infrared (NIR) light, so it appears bright green. Once vegetation burns, its NIR reflectance drops and its shortwave infrared (SWIR) reflectance rises, so burned areas appear reddish-brown.
 
 ```{python}
 
 # Intialize empty figure
-fig, ax = plt.subplots(figsize=(10,5))
+fig, ax = plt.subplots(figsize=(10,6))
 
 # Select swir22, nir08, red bands to convert to a DataArray and plot as an RGB image
 landsat[['swir22', 'nir08', 'red']].to_dataarray().plot.imshow(ax=ax, robust=True)
@@ -248,7 +249,7 @@ max_y = [eaton_max.iloc[1], palisades_max.iloc[1]]
 #| fig-cap: "False color Landsat 8 image (SWIR/NIR/Red) from February 23, 2025, with the Eaton (red) and Palisades (orange) fire perimeters."
 
 # Initialize empty figure
-fig, ax = plt.subplots(figsize=(10,5))
+fig, ax = plt.subplots(figsize=(10,6))
 
 # Select swir22, nir08, red bands to convert to a DataArray and plot as an RGB image
 landsat[['swir22', 'nir08', 'red']].to_dataarray().plot.imshow(ax=ax, robust=True)
@@ -284,7 +285,7 @@ In this false color composite, healthy vegetation strongly reflects near-infrare
 
 
 
-# Part 2: Environmental Justice Analysis for the Eaton and Palisades Fire
+# Part 2: Environmental Justice Analysis for the 2025 Eaton and Palisades Fires
 
 ## About 
 
@@ -320,6 +321,9 @@ This dataset is not included in the GitHub repository and can be accessed [here]
 ```{python}
 # Import EJ census tract data
 ej = gpd.read_file(os.path.join('data', 'EJI_2024_United_States', 'EJI_2024_United_States.gdb'))
+
+# Import EJ metadata
+ej_metadata = pd.read_csv(os.path.join('data', 'EJI_2024_United_States', 'EJI_DATADICTIONARY_2024.csv'), skiprows=1, encoding='cp1252')
 ```
 
 
@@ -361,7 +365,7 @@ ej_palisades = gpd.sjoin(ej_ca, palisades)
 ```{python}
 
 # Initialize empty figure
-fig, (ax1, ax2) = plt.subplots(1, 2, figsize = (12, 8))
+fig, (ax1, ax2) = plt.subplots(1, 2, figsize = (10, 6))
 
 # Add eaton census tracts and fire perimeter
 ej_eaton.plot(
@@ -436,7 +440,7 @@ ej_palisades_clip = gpd.clip(ej_palisades, palisades)
 ```{python}
 
 # Initialize empty figure
-fig, (ax1, ax2) = plt.subplots(1, 2, figsize = (12, 8))
+fig, (ax1, ax2) = plt.subplots(1, 2, figsize = (10, 6))
 
 # Add eaton census tracts and fire perimeter
 ej_eaton_clip.plot(
@@ -498,13 +502,13 @@ fig.suptitle('Eaton and Palisades Fire Clipped Census Tracts', fontsize = 20)
 plt.show()
 ```
 
-This map shows a key limitation of working with census tract data. In this particular analysis, tract boundaries do not match fire perimeters, which would be nearly impossible. However, this does not mean an analysis should not be conducted.
+This map shows a key limitation of working with census tract data. Tract boundaries rarely line up with fire perimeters. Clipping trims each tract's shape to the fire perimeter, but it does not change the tract's underlying data. A tract that was only partly burned still carries values describing its entire population.
 
-In the Palisades fire, most intersecting tracts fall largely within the burned area. In the Eaton fire, however, a large tract to the north extends well beyond the fire scar, much of it covering unburned land. Any tract-level variable therefore describes the entire tract population, not only the residents who lived within the fire perimeter. This raises a considerable limitation with any type of analysis that is looking at socio-econimic variables, such as income or race and ethnicity. 
+In the Palisades Fire, most intersecting tracts fall largely within the burned area. In the Eaton Fire, however, a large tract to the north extends well beyond the fire scar, and much of it covers unburned land. Its values therefore describe residents both inside and outside the perimeter, which may not reflect the people who were directly affected. This is an important limitation for any analysis of socioeconomic variables such as income, race, or ethnicity. 
 
 ## Final Visualization
 
-For the final visualization, I mapped the EJI variable `EPL_MINRTY`, the percentile rank of the share of residents who identify as a racial or ethnic minority.
+For the final visualization, I mapped the EJI variable EPL_MINRTY, the percentile rank of the share of residents who identify as a racial or ethnic minority, compared to all U.S. census tracts. When viewing this map, keep in mind the limitation described above. Although each tract is clipped to the fire perimeter, its value still reflects the entire tract population, including residents who lived outside the burned area.
 
 ```{python}
 #| fig-cap: "Minority population percentile rank of census tracts within the Eaton and Palisades fire perimeters, compared to all U.S. census tracts. Data: Environmental Justice Index (2024)."
@@ -526,7 +530,7 @@ vmax = 100
 
 
 # Initialize empty figure
-fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(20, 10))
+fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10, 6))
 
 # Plot Eaton census tracts
 eaton_tracts.plot(
@@ -538,7 +542,7 @@ eaton_tracts.plot(
     edgecolor='white',
     linewidth=0.6
 )
-ax1.set_title('Eaton Fire', fontsize=16)
+ax1.set_title('Eaton Fire', fontsize=12)
 ax1.axis('off')
 
 # Plot Palisades census tracts
@@ -551,16 +555,24 @@ palisades_tracts.plot(
     edgecolor='white',
     linewidth=0.6
 )
-ax2.set_title('Palisades Fire', fontsize=16)
+ax2.set_title('Palisades Fire', fontsize=12)
 ax2.axis('off')
 
 # Add figure title
-fig.suptitle('Minority Population Ranked by Percentile - Fire Areas Comparison', fontsize=20)
+fig.suptitle('Minority Population Ranked by Percentile - Fire Areas Comparison', fontsize=16, y=0.8)
 
-# Add shared colorbar at the bottom
+# Add basemaps using contextily
+ctx.add_basemap(ax1, crs = palisades.crs, source=ctx.providers.Esri.WorldStreetMap, attribution=False)
+ctx.add_basemap(ax2, crs = eaton.crs, source=ctx.providers.Esri.WorldStreetMap, attribution=False)
+
+# Add basemap attribution under the map
+fig.text(0.1, 0.27, ctx.providers.Esri.WorldStreetMap.attribution, fontsize=6, color = 'black', style='normal')
+
+
+# Add shared scale
 cmap = plt.get_cmap("inferno_r")
 sm = plt.cm.ScalarMappable(norm=plt.Normalize(vmin=vmin, vmax=vmax), cmap=cmap)
-cbar_ax = fig.add_axes([0.25, 0.08, 0.5, 0.02])  # [left, bottom, width, height]
+cbar_ax = fig.add_axes([0.25, 0.08, 0.5, 0.02])
 cbar = fig.colorbar(sm, cax=cbar_ax, orientation='horizontal')
 cbar.set_label("Percentile Rank (%)", fontsize=12)
 
