@@ -8,7 +8,7 @@ author:
     affiliation-url: https://bren.ucsb.edu/masters-programs/master-environmental-data-science
 date: 2026-12-11
 categories: [MEDS, R, Data Science, Technical Writing]
-image: ../images/domestic.png
+image: images/domestic.png
 code-fold: true
 toc: true
 citation: 
